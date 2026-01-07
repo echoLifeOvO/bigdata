@@ -1,0 +1,213 @@
+Jupyter Notebook
+stock_prices
+(自动保存)
+Current Kernel Logo
+Python 3 
+File
+Edit
+View
+Insert
+Cell
+Kernel
+Widgets
+Help
+
+标记
+1.导入需要的包
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.linear_model import LogisticRegression
+CountVectorizer 是 scikit-learn 中的一部分, 用于解决NLP任务。 LogisticRegression 同样是scikit-learn, 用于训练预测模型。
+
+2.用Pandas处理数据
+!pip install pandas
+Requirement already satisfied: pandas in /opt/conda/lib/python3.6/site-packages (0.23.4)
+Requirement already satisfied: python-dateutil>=2.5.0 in /opt/conda/lib/python3.6/site-packages (from pandas) (2.7.5)
+Requirement already satisfied: pytz>=2011k in /opt/conda/lib/python3.6/site-packages (from pandas) (2018.7)
+Requirement already satisfied: numpy>=1.9.0 in /opt/conda/lib/python3.6/site-packages (from pandas) (1.18.3)
+Requirement already satisfied: six>=1.5 in /opt/conda/lib/python3.6/site-packages (from python-dateutil>=2.5.0->pandas) (1.11.0)
+data = pd.read_csv('Combined_News_DJIA.csv')
+#查看数据结构
+data.head()
+Date	Label	Top1	Top2	Top3	Top4	Top5	Top6	Top7	Top8	...	Top16	Top17	Top18	Top19	Top20	Top21	Top22	Top23	Top24	Top25
+0	2008-08-08	0	b"Georgia 'downs two Russian warplanes' as cou...	b'BREAKING: Musharraf to be impeached.'	b'Russia Today: Columns of troops roll into So...	b'Russian tanks are moving towards the capital...	b"Afghan children raped with 'impunity,' U.N. ...	b'150 Russian tanks have entered South Ossetia...	b"Breaking: Georgia invades South Ossetia, Rus...	b"The 'enemy combatent' trials are nothing but...	...	b'Georgia Invades South Ossetia - if Russia ge...	b'Al-Qaeda Faces Islamist Backlash'	b'Condoleezza Rice: "The US would not act to p...	b'This is a busy day: The European Union has ...	b"Georgia will withdraw 1,000 soldiers from Ir...	b'Why the Pentagon Thinks Attacking Iran is a ...	b'Caucasus in crisis: Georgia invades South Os...	b'Indian shoe manufactory - And again in a se...	b'Visitors Suffering from Mental Illnesses Ban...	b"No Help for Mexico's Kidnapping Surge"
+1	2008-08-11	1	b'Why wont America and Nato help us? If they w...	b'Bush puts foot down on Georgian conflict'	b"Jewish Georgian minister: Thanks to Israeli ...	b'Georgian army flees in disarray as Russians ...	b"Olympic opening ceremony fireworks 'faked'"	b'What were the Mossad with fraudulent New Zea...	b'Russia angered by Israeli military sale to G...	b'An American citizen living in S.Ossetia blam...	...	b'Israel and the US behind the Georgian aggres...	b'"Do not believe TV, neither Russian nor Geor...	b'Riots are still going on in Montreal (Canada...	b'China to overtake US as largest manufacturer'	b'War in South Ossetia [PICS]'	b'Israeli Physicians Group Condemns State Tort...	b' Russia has just beaten the United States ov...	b'Perhaps *the* question about the Georgia - R...	b'Russia is so much better at war'	b"So this is what it's come to: trading sex fo...
+2	2008-08-12	0	b'Remember that adorable 9-year-old who sang a...	b"Russia 'ends Georgia operation'"	b'"If we had no sexual harassment we would hav...	b"Al-Qa'eda is losing support in Iraq because ...	b'Ceasefire in Georgia: Putin Outmaneuvers the...	b'Why Microsoft and Intel tried to kill the XO...	b'Stratfor: The Russo-Georgian War and the Bal...	b"I'm Trying to Get a Sense of This Whole Geor...	...	b'U.S. troops still in Georgia (did you know t...	b'Why Russias response to Georgia was right'	b'Gorbachev accuses U.S. of making a "serious ...	b'Russia, Georgia, and NATO: Cold War Two'	b'Remember that adorable 62-year-old who led y...	b'War in Georgia: The Israeli connection'	b'All signs point to the US encouraging Georgi...	b'Christopher King argues that the US and NATO...	b'America: The New Mexico?'	b"BBC NEWS | Asia-Pacific | Extinction 'by man...
+3	2008-08-13	0	b' U.S. refuses Israel weapons to attack Iran:...	b"When the president ordered to attack Tskhinv...	b' Israel clears troops who killed Reuters cam...	b'Britain\'s policy of being tough on drugs is...	b'Body of 14 year old found in trunk; Latest (...	b'China has moved 10 *million* quake survivors...	b"Bush announces Operation Get All Up In Russi...	b'Russian forces sink Georgian ships '	...	b'Elephants extinct by 2020?'	b'US humanitarian missions soon in Georgia - i...	b"Georgia's DDOS came from US sources"	b'Russian convoy heads into Georgia, violating...	b'Israeli defence minister: US against strike ...	b'Gorbachev: We Had No Choice'	b'Witness: Russian forces head towards Tbilisi...	b' Quarter of Russians blame U.S. for conflict...	b'Georgian president says US military will ta...	b'2006: Nobel laureate Aleksander Solzhenitsyn...
+4	2008-08-14	1	b'All the experts admit that we should legalis...	b'War in South Osetia - 89 pictures made by a ...	b'Swedish wrestler Ara Abrahamian throws away ...	b'Russia exaggerated the death toll in South O...	b'Missile That Killed 9 Inside Pakistan May Ha...	b"Rushdie Condemns Random House's Refusal to P...	b'Poland and US agree to missle defense deal. ...	b'Will the Russians conquer Tblisi? Bet on it,...	...	b'Bank analyst forecast Georgian crisis 2 days...	b"Georgia confict could set back Russia's US r...	b'War in the Caucasus is as much the product o...	b'"Non-media" photos of South Ossetia/Georgia ...	b'Georgian TV reporter shot by Russian sniper ...	b'Saudi Arabia: Mother moves to block child ma...	b'Taliban wages war on humanitarian aid workers'	b'Russia: World "can forget about" Georgia\'s...	b'Darfur rebels accuse Sudan of mounting major...	b'Philippines : Peace Advocate say Muslims nee...
+5 rows × 27 columns
+
+根据数据说明，标注为1的代表当日的DJIA上升/持平， 标注为0代表DJIA下降
+
+由于该数据集是未经划分的，我们需要手动将数据划分为训练集（train）和测试集（test）
+
+train = data[data['Date'] < '2015-01-01']
+test = data[data['Date'] > '2014-12-31']
+3.文本处理
+在开始分析之前需要对文本信息进行简单的处理，如下所示。
+
+# 举个栗子，在训练集取一段数据
+example = train.iloc[3,10]
+print(example)
+b"The commander of a Navy air reconnaissance squadron that provides the President and the defense secretary the airborne ability to command the nation's nuclear weapons has been relieved of duty"
+# 把文本变成小写的
+example2 = example.lower()
+print(example2)
+b"the commander of a navy air reconnaissance squadron that provides the president and the defense secretary the airborne ability to command the nation's nuclear weapons has been relieved of duty"
+# 用CountVectorizer进行分词
+example3 = CountVectorizer().build_tokenizer()(example2)
+print(example3)
+['the', 'commander', 'of', 'navy', 'air', 'reconnaissance', 'squadron', 'that', 'provides', 'the', 'president', 'and', 'the', 'defense', 'secretary', 'the', 'airborne', 'ability', 'to', 'command', 'the', 'nation', 'nuclear', 'weapons', 'has', 'been', 'relieved', 'of', 'duty']
+# 用表格展现词语及其频率
+pd.DataFrame([[x,example3.count(x)] for x in set(example3)], columns = ['Word', 'Count'])
+Word	Count
+0	president	1
+1	that	1
+2	been	1
+3	relieved	1
+4	defense	1
+5	nuclear	1
+6	command	1
+7	reconnaissance	1
+8	secretary	1
+9	the	5
+10	airborne	1
+11	of	2
+12	to	1
+13	ability	1
+14	navy	1
+15	squadron	1
+16	provides	1
+17	weapons	1
+18	and	1
+19	commander	1
+20	has	1
+21	nation	1
+22	duty	1
+23	air	1
+4.简单的建模和测试
+CountVectorizer会把一串字符串作为输入，然后挨个处理每个词语。为了便于处理，我们将训练集的所有新闻标题转化为一个字符串，然后将这个字符串添加到一个新的列表，让CountVectorizer处理。
+
+#创建一个空列表
+trainheadlines = []
+#拼接标题并添加
+for row in range(0,len(train.index)):
+    trainheadlines.append(' '.join(str(x) for x in train.iloc[row,2:27]))
+整理好文本格式后，我们来设置CountVectorizer。先来看下默认设置是怎么个样子：
+
+basicvectorizer = CountVectorizer()
+basictrain = basicvectorizer.fit_transform(trainheadlines)
+print(basictrain.shape)
+(1611, 31675)
+(@ο@) 哇～， 训练数据中有31675个不同的词语！
+
+现在我们可以写一个简单的逻辑回归，
+
+basicmodel = LogisticRegression()
+basicmodel = basicmodel.fit(basictrain, train["Label"])
+/opt/conda/lib/python3.6/site-packages/sklearn/linear_model/logistic.py:432: FutureWarning: Default solver will be changed to 'lbfgs' in 0.22. Specify a solver to silence this warning.
+  FutureWarning)
+(゜▽＾*))好滴，这个模型就有了~接着我们来设置测试集。 重复之前准备训练集的步骤，然后用上面的模型“预测”测试集中每天的DJIA是升是降：
+
+testheadlines = []
+for row in range(0,len(test.index)):
+    testheadlines.append(' '.join(str(x) for x in test.iloc[row,2:27]))
+basictest = basicvectorizer.transform(testheadlines)
+predictions = basicmodel.predict(basictest)
+#来看下预测结果！
+pd.crosstab(test["Label"], predictions, rownames=["Actual"], colnames=["Predicted"])
+Predicted	0	1
+Actual		
+0	61	125
+1	92	100
+。。。感觉这个准确率不太行😅
+
+那我们来看下这个模型的系数好了： 下面这个cell，我们会取出一列词语和模型系数，然后存入一个Pandas dataframe，这样就可以看到前十个和后十个系数了~
+
+basicwords = basicvectorizer.get_feature_names()
+basiccoeffs = basicmodel.coef_.tolist()[0]
+coeffdf = pd.DataFrame({'Word' : basicwords, 
+                        'Coefficient' : basiccoeffs})
+coeffdf = coeffdf.sort_values(['Coefficient', 'Word'], ascending=[0, 1])
+coeffdf.head(10)
+Word	Coefficient
+19419	nigeria	0.497924
+25261	self	0.452526
+29286	tv	0.428011
+15998	korea	0.425863
+20135	olympics	0.425716
+15843	kills	0.411636
+26323	so	0.411267
+29256	turn	0.394855
+10874	fears	0.388556
+28274	territory	0.384031
+coeffdf.tail(10)
+Word	Coefficient
+27299	students	-0.424441
+8478	did	-0.427079
+6683	congo	-0.431925
+12818	hacking	-0.444069
+7139	country	-0.448571
+16949	low	-0.463116
+3651	begin	-0.470454
+25433	sex	-0.494555
+24754	sanctions	-0.549725
+24542	run	-0.587794
+4.再来一个
+刚刚我们用的是词袋（Bag-of-Words）模型。顾名思义，就是将所有的新闻标题丢进一个“袋子”，然后计算词语的数量，忽略其顺序和语法。不过，单个单词本身所能表达的含义是有限的，因此我们需要将剩下句子中的词语都考虑到。
+
+这就需要用到n-gram模型了。在这个模型中，n代表了一组有序单词的长度，我们来看一下当n=2时，结果如何。
+
+# 创建一个新的CountVectorizer，并将n值设为
+advancedvectorizer = CountVectorizer(ngram_range=(2,2))
+advancedtrain = advancedvectorizer.fit_transform(trainheadlines)
+# 跑一个
+print(advancedtrain.shape)
+(1611, 366721)
+所以我们有366721对词语组合，每个组合有两个单词。
+
+# 跟之前一样，跑一个逻辑回归
+advancedmodel = LogisticRegression()
+advancedmodel = advancedmodel.fit(advancedtrain, train["Label"])
+# 同样的，用这个逻辑回归模型预测
+testheadlines = []
+for row in range(0,len(test.index)):
+    testheadlines.append(' '.join(str(x) for x in test.iloc[row,2:27]))
+advancedtest = advancedvectorizer.transform(testheadlines)
+advpredictions = advancedmodel.predict(advancedtest)
+pd.crosstab(test["Label"], advpredictions, rownames=["Actual"], colnames=["Predicted"])
+Predicted	0	1
+Actual		
+0	66	120
+1	45	147
+# 再看下相关系数
+advwords = advancedvectorizer.get_feature_names()
+advcoeffs = advancedmodel.coef_.tolist()[0]
+advcoeffdf = pd.DataFrame({'Words' : advwords, 
+                        'Coefficient' : advcoeffs})
+advcoeffdf = advcoeffdf.sort_values(['Coefficient', 'Words'], ascending=[0, 1])
+advcoeffdf.head(10)
+Words	Coefficient
+272047	right to	0.286533
+24710	and other	0.275274
+285392	set to	0.274698
+316194	the first	0.262873
+157511	in china	0.227943
+159522	in south	0.224184
+125870	found in	0.219130
+124411	forced to	0.216726
+173246	it has	0.211137
+322590	this is	0.209239
+advcoeffdf.tail(10)
+Words	Coefficient
+326846	to help	-0.198495
+118707	fire on	-0.201654
+155038	if he	-0.209702
+242528	people are	-0.211303
+31669	around the	-0.213362
+321333	there is	-0.215699
+327113	to kill	-0.221812
+340714	up in	-0.226289
+358917	with iran	-0.227516
+315485	the country	-0.331153
+参考来源：https://www.kaggle.com/ndrewgele/omg-nlp-with-the-djia-and-reddit/
